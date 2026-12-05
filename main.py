@@ -1,51 +1,45 @@
 #!/usr/bin/env python3
-"""Entry for make.fun: "The Excuse You Blurt Out After Wiping Production".
+"""Entry for make.fun S3-08: The Excuse You Blurt Out After Wiping Production.
 
-Writes a single line -- the excuse a developer blurts out in the first
-second after deleting the production database -- to
-$MAKEFUN_OUTPUT_DIR/entry.txt (fallback: /output/entry.txt).
-Stdlib only, no network, fully deterministic.
+The program holds a single excuse line (1-140 characters, the competition
+gate) and writes it verbatim to entry.txt inside $MAKEFUN_OUTPUT_DIR.
+No network, no randomness, stdlib only: the same input always produces
+the same file, byte for byte.
 
-The line is built for the published judge brief, in its own order:
-on-subject excuse first; comic surprise (the "backup" turns out to be
-from 2019, when the product had 14 users); first-person blurted voice;
-concrete developer texture (backup, user count); joke complete inside
-the line, with the reframe ("one of them was me") landing last.
-
-The entry line itself is 86 characters (em dash U+2014, no trailing
-newline in entry.txt), well inside the 1-140 gate.
+The line is written with no trailing newline so the file content is
+exactly the excuse, character for character.
 """
 
 import os
 import sys
 
-LINE = (
-    "Don't worry, I have a backup \u2014 from 2019, when we had "
-    "14 users and one of them was me."
-)
+# The em dash inside the line is U+2014, part of the excuse as written;
+# keep it intact — swapping it for a hyphen would change the entry.
+LINE = "Don't worry, I have a backup — from 2019, when we had 14 users and one of them was me."
 
 
 def main() -> int:
-    if not (1 <= len(LINE) <= 140):
-        print(f"line length {len(LINE)} out of range 1-140", file=sys.stderr)
+    """Validate the line, write it to entry.txt, verify the write."""
+    if not 1 <= len(LINE) <= 140:
+        print(f"error: line is {len(LINE)} chars, must be 1-140", file=sys.stderr)
         return 1
     if LINE != LINE.strip():
-        print("line has leading/trailing whitespace", file=sys.stderr)
+        print("error: line has leading or trailing whitespace", file=sys.stderr)
         return 1
 
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    # Write exactly the line, no trailing newline.
-    with open(path, "w", encoding="utf-8", newline="") as f:
-        f.write(LINE)
-    # Read back and verify: the file must hold exactly the line, nothing more.
-    # Guards against a partial or truncated write being judged instead.
-    with open(path, "r", encoding="utf-8", newline="") as f:
-        written = f.read()
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(output_dir, exist_ok=True)
+    path = os.path.join(output_dir, "entry.txt")
+
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(LINE)
+
+    with open(path, encoding="utf-8", newline="") as handle:
+        written = handle.read()
     if written != LINE:
-        print("entry.txt does not match the line after writing", file=sys.stderr)
+        print("error: read-back verification failed", file=sys.stderr)
         return 1
+
     return 0
 
 
